@@ -1,0 +1,14 @@
+{
+  "domain": "casa_meteo",
+  "name": "Casa Meteo",
+  "codeowners": ["@0Dade0"],
+  "config_flow": true,
+  "dependencies": ["websocket_api"],
+  "documentation": "https://github.com/0Dade0/casa-meteo",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/0Dade0/casa-meteo/issues",
+  "requirements": ["numpy>=2.0", "Pillow>=11.0"],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}
