@@ -13,8 +13,8 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from . import modelli, radar
-from .const import AGENTE, CONF_TELEFONO, DOMAIN
+from . import avvisi, modelli, radar
+from .const import AGENTE, CONF_TELEFONO, DOMAIN, SOGLIE
 
 _LOG = logging.getLogger(__name__)
 RADAR = "https://radar-api.protezionecivile.it"
@@ -56,6 +56,33 @@ class Modelli(DataUpdateCoordinator[dict]):
                 self._memoria.pop(min(self._memoria, key=lambda z: self._memoria[z][0]))
             self._memoria[k] = (adesso, out)
             return out
+
+
+class Posto(DataUpdateCoordinator[dict]):
+    """Vento e temporali previsti dove si trova il telefono. Vicino a casa riusa la previsione di casa."""
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, previsioni: Modelli, radar_: Radar) -> None:
+        super().__init__(hass, _LOG, config_entry=entry, name="Casa Meteo telefono", update_interval=timedelta(minutes=30))
+        self._previsioni, self._radar = previsioni, radar_
+        self.ore: list[dict] | None = None
+
+    def soglia(self, k: str) -> float:
+        return float(self.config_entry.options.get(k, SOGLIE[k]))
+
+    async def _async_update_data(self) -> dict:
+        self.ore = None
+        p = self._radar.punti()
+        # all'avvio di HA la posizione puo' arrivare qualche minuto dopo
+        self.update_interval = timedelta(minutes=30 if "telefono" in p else 5)
+        if "telefono" not in p:
+            raise UpdateFailed("posizione del telefono non disponibile")
+        d = avvisi.km(p["casa"], p["telefono"])
+        try:
+            m = await self._previsioni.punto(*(p["casa"] if d < 5 else p["telefono"]))
+        except ERRORI as e:
+            raise UpdateFailed(f"previsioni non disponibili: {e or type(e).__name__}") from e
+        self.ore, adesso, tz = m["ore"], time.time(), dt_util.get_default_time_zone()
+        return {"vento": avvisi.vento(self.ore, adesso, self.soglia("vento_casa" if d < 1 else "vento_fuori"), tz), "temporale": avvisi.temporale(self.ore, adesso, tz)}
 
 
 class Radar(DataUpdateCoordinator[dict]):
@@ -132,6 +159,8 @@ class Radar(DataUpdateCoordinator[dict]):
     def _calcola(self, punti, adesso):
         g = self.quadri[-1][1]
         out = {n: {**radar.previsione(self.quadri, *p, adesso), "lat": p[0], "lon": p[1]} for n, p in punti.items()}
+        if "telefono" in punti:
+            out["telefono"]["cella"] = radar.cella_forte(self.quadri, *punti["telefono"], adesso)
         return out, any(radar.vicino(g, *p, 120) for p in punti.values()), any(radar.vicino(g, *p, 60, 10.0) for p in punti.values())
 
     def _poh(self, lat, lon, adesso) -> int | None:

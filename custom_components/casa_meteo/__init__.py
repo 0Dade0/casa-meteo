@@ -12,7 +12,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from .const import DOMAIN
-from .coordinator import ERRORI, Modelli, Radar
+from .coordinator import ERRORI, Modelli, Posto, Radar
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PIATTAFORME = [Platform.BINARY_SENSOR, Platform.SENSOR, Platform.WEATHER]
@@ -22,6 +22,7 @@ PIATTAFORME = [Platform.BINARY_SENSOR, Platform.SENSOR, Platform.WEATHER]
 class Dati:
     modelli: Modelli
     radar: Radar
+    posto: Posto
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -31,11 +32,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    d = Dati(Modelli(hass, entry), Radar(hass, entry))
+    m, r = Modelli(hass, entry), Radar(hass, entry)
+    d = Dati(m, r, Posto(hass, entry, m, r))
     entry.runtime_data = d
     # se una fonte non risponde all'avvio l'altra parte lo stesso e la prima si riprova da sola
     await d.modelli.async_refresh()
     await d.radar.async_refresh()
+    await d.posto.async_refresh()
     await hass.config_entries.async_forward_entry_setups(entry, PIATTAFORME)
     entry.async_on_unload(entry.add_update_listener(_ricarica))
     return True

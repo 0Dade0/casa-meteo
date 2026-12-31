@@ -195,6 +195,21 @@ def previsione(quadri, lat: float, lon: float, adesso: float, minuti: int = 60) 
     }
 
 
+def cella_forte(quadri, lat: float, lon: float, adesso: float, minuti: int = 45, raggio: float = 8.0, soglia: float = 20.0) -> dict | None:
+    """Primo rovescio forte (almeno 3 celle da 1 km) che passa entro 8 km dal punto nei prossimi minuti."""
+    r, c = (float(z) for z in cella(lat, lon))
+    t1, g1 = quadri[-1]
+    q, mov = ritaglio(g1, r, c, 150), movimento(quadri, r, c) or (0.0, 0.0, 0.0)
+    primo, picco = None, 0.0
+    for m in range(0, minuti + 1, 5):
+        d = max(0.0, (adesso - t1) / 60) + m
+        v = np.sort(_valori(q, -mov[0] * d, -mov[1] * d, raggio))
+        if v.size >= 3 and v[-3] >= soglia:
+            primo = m if primo is None else primo
+            picco = max(picco, float(v[-3]))
+    return None if primo is None else {"min": primo, "mm": round(picco)}
+
+
 def bussola(g: float) -> str:
     return ["nord", "nord-est", "est", "sud-est", "sud", "sud-ovest", "ovest", "nord-ovest"][round((g % 360) / 45) % 8]
 

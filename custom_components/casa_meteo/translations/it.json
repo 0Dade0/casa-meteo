@@ -1,4 +1,26 @@
 {
-  "config": {"step": {"user": {"title": "Casa Meteo", "description": "Scegli il telefono (o la persona) da seguire per gli avvisi del radar quando sei fuori casa.", "data": {"telefono": "Telefono o persona"}}}},
-  "options": {"step": {"init": {"title": "Casa Meteo", "data": {"telefono": "Telefono o persona"}}}}
+  "config": {
+    "step": {
+      "user": {
+        "title": "Casa Meteo",
+        "description": "Scegli il telefono (o la persona) da seguire per gli avvisi del radar quando sei fuori casa.",
+        "data": {
+          "telefono": "Telefono o persona"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Casa Meteo",
+        "data": {
+          "telefono": "Telefono o persona",
+          "vento_casa": "Vento: avvisa in casa da raffiche di",
+          "vento_fuori": "Vento: avvisa fuori casa e a pesca da raffiche di",
+          "temporale": "Temporale previsto: avvisa quando lo vede almeno questa quota di modelli"
+        }
+      }
+    }
+  }
 }
